@@ -1,0 +1,1756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0f">
+<title>RAMULOSE RACE CONTROL</title>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --surface2: #1a1a26;
+    --surface3: #22222f;
+    --border: #2a2a3a;
+    --text: #e8e8f0;
+    --text-dim: #8888a0;
+    --accent: #e10600;
+    --green: #00c853;
+    --yellow: #ffd600;
+    --orange: #ff9100;
+    --red: #ff1744;
+    --blue: #2979ff;
+    --purple: #aa00ff;
+    --success: #00e676;
+    --warning: #ffab00;
+    --danger: #ff1744;
+    --safe: #00bcd4;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow: 0 4px 20px rgba(0,0,0,0.4);
+    --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+    --mono: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow-x: hidden; }
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.4;
+    padding-bottom: env(safe-area-inset-bottom, 20px);
+  }
+
+  /* LOGIN SCREEN */
+  #loginScreen {
+    position: fixed; inset: 0; z-index: 500;
+    background: var(--bg);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 24px; padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  }
+  #loginScreen.hidden { display: none; }
+  .login-logo {
+    font-weight: 800; font-size: 22px; letter-spacing: 2px;
+    color: var(--accent); text-transform: uppercase; margin-bottom: 6px;
+  }
+  .login-logo span { color: var(--text); font-weight: 600; }
+  .login-sub { color: var(--text-dim); font-size: 13px; margin-bottom: 32px; }
+  .login-card {
+    width: 100%; max-width: 360px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 24px;
+  }
+  .login-error {
+    background: rgba(255,23,68,0.15); border: 1px solid var(--red);
+    color: #ff8a80; padding: 10px 12px; border-radius: var(--radius-sm);
+    font-size: 13px; margin-bottom: 14px; display: none;
+  }
+  .login-error.show { display: block; }
+
+  /* Header */
+  .header {
+    position: sticky; top: 0; z-index: 100;
+    background: linear-gradient(180deg, #0f0f18 0%, #0a0a0f 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .header-logo {
+    font-weight: 800; font-size: 15px; letter-spacing: 1px;
+    color: var(--accent); text-transform: uppercase;
+  }
+  .header-logo span { color: var(--text); font-weight: 600; }
+  .header-right { display: flex; align-items: center; gap: 8px; }
+  .header-role {
+    font-size: 11px; background: var(--surface2); padding: 4px 10px;
+    border-radius: 20px; color: var(--text-dim); border: 1px solid var(--border);
+  }
+  .btn-logout {
+    font-size: 11px; background: transparent; border: 1px solid var(--border);
+    color: var(--text-dim); padding: 4px 10px; border-radius: 20px; cursor: pointer;
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex; overflow-x: auto; gap: 4px;
+    padding: 10px 12px; background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    -webkit-overflow-scrolling: touch; scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    flex: 0 0 auto; padding: 10px 16px; border-radius: 20px;
+    font-size: 13px; font-weight: 600; background: transparent;
+    color: var(--text-dim); border: 1px solid transparent;
+    cursor: pointer; white-space: nowrap; transition: all 0.15s;
+  }
+  .tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .tab:not(.active):active { background: var(--surface2); }
+  .tab.hidden-tab { display: none !important; }
+
+  .screen { display: none; padding: 16px; max-width: 600px; margin: 0 auto; padding-bottom: 100px; }
+  .screen.active { display: block; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px; margin-bottom: 12px;
+  }
+  .card-title {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 1.2px;
+    color: var(--text-dim); margin-bottom: 8px; font-weight: 600;
+  }
+
+  .status-banner {
+    text-align: center; padding: 20px 16px; border-radius: var(--radius);
+    margin-bottom: 16px; position: relative; overflow: hidden;
+  }
+  .status-banner::before {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.08) 0%, transparent 50%);
+  }
+  .status-flag { font-size: 42px; margin-bottom: 6px; }
+  .status-label { font-size: 22px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
+  .status-sub { font-size: 13px; opacity: 0.85; margin-top: 4px; }
+
+  .status-green { background: linear-gradient(135deg, #003d1a, #005c28); border: 1px solid #00c853; }
+  .status-yellow { background: linear-gradient(135deg, #3d3000, #5c4800); border: 1px solid #ffd600; color: #fff; }
+  .status-double-yellow { background: linear-gradient(135deg, #3d2000, #5c3000); border: 1px solid #ff9100; }
+  .status-safety { background: linear-gradient(135deg, #002a3d, #00405c); border: 1px solid #00bcd4; }
+  .status-red { background: linear-gradient(135deg, #3d000a, #5c0015); border: 1px solid #ff1744; }
+  .status-chequered { background: linear-gradient(135deg, #1a1a1a, #2a2a2a); border: 1px solid #888; }
+
+  .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  .info-item {
+    background: var(--surface2); border-radius: var(--radius-sm);
+    padding: 12px; text-align: center; border: 1px solid var(--border);
+  }
+  .info-item .label { font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.8px; }
+  .info-item .value { font-size: 18px; font-weight: 700; margin-top: 2px; }
+  .info-item.full { grid-column: 1 / -1; }
+
+  .lap-control { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 12px 0; }
+  .lap-btn {
+    width: 48px; height: 48px; border-radius: 50%;
+    background: var(--surface2); border: 2px solid var(--border);
+    color: var(--text); font-size: 24px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; user-select: none;
+  }
+  .lap-btn:active { background: var(--surface3); transform: scale(0.95); }
+  .lap-display { font-size: 28px; font-weight: 800; min-width: 100px; text-align: center; }
+
+  .flag-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  .flag-btn {
+    padding: 18px 12px; border-radius: var(--radius); border: 2px solid;
+    font-weight: 700; font-size: 13px; text-transform: uppercase;
+    letter-spacing: 0.5px; cursor: pointer; transition: all 0.15s;
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    background: var(--surface); color: var(--text);
+  }
+  .flag-btn .emoji { font-size: 28px; }
+  .flag-btn:active { transform: scale(0.97); }
+  .flag-btn.active-flag { box-shadow: 0 0 0 3px rgba(255,255,255,0.2); }
+  .flag-btn:disabled { opacity: 0.35; pointer-events: none; }
+
+  .flag-green { border-color: var(--green); }
+  .flag-green.active-flag, .flag-green:active { background: rgba(0,200,83,0.2); }
+  .flag-yellow { border-color: var(--yellow); }
+  .flag-yellow.active-flag, .flag-yellow:active { background: rgba(255,214,0,0.2); }
+  .flag-dyellow { border-color: var(--orange); }
+  .flag-dyellow.active-flag, .flag-dyellow:active { background: rgba(255,145,0,0.2); }
+  .flag-sc { border-color: var(--safe); }
+  .flag-sc.active-flag, .flag-sc:active { background: rgba(0,188,212,0.2); }
+  .flag-red { border-color: var(--red); }
+  .flag-red.active-flag, .flag-red:active { background: rgba(255,23,68,0.2); }
+  .flag-chequered { border-color: #aaa; }
+  .flag-chequered.active-flag, .flag-chequered:active { background: rgba(150,150,150,0.2); }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 14px 20px; border-radius: var(--radius-sm); border: none;
+    font-size: 15px; font-weight: 600; cursor: pointer; width: 100%;
+    transition: all 0.15s; user-select: none;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .btn-success { background: var(--green); color: #000; }
+  .btn-danger { background: var(--red); color: #fff; }
+  .btn-sm { padding: 10px 14px; font-size: 13px; width: auto; }
+  .btn-row { display: flex; gap: 10px; margin-top: 12px; }
+  .btn-row .btn { flex: 1; }
+
+  .list-item {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 14px; margin-bottom: 8px;
+    cursor: pointer; transition: background 0.15s;
+  }
+  .list-item:active { background: var(--surface3); }
+  .list-item-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .list-item-id { font-weight: 700; font-size: 14px; font-family: var(--mono); color: var(--accent); }
+  .list-item-status {
+    font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 12px;
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .status-open { background: rgba(255,23,68,0.2); color: #ff5252; }
+  .status-investigation { background: rgba(255,171,0,0.2); color: #ffab00; }
+  .status-reviewing { background: rgba(41,121,255,0.2); color: #82b1ff; }
+  .status-decided { background: rgba(0,200,83,0.2); color: #69f0ae; }
+  .status-cleared { background: rgba(0,188,212,0.2); color: #84ffff; }
+  .status-appealed { background: rgba(170,0,255,0.2); color: #e040fb; }
+  .status-closed { background: rgba(100,100,120,0.3); color: #aaa; }
+
+  .list-item-meta { font-size: 12px; color: var(--text-dim); }
+  .list-item-desc { font-size: 13px; margin-top: 6px; }
+
+  .form-group { margin-bottom: 14px; }
+  .form-label {
+    display: block; font-size: 12px; font-weight: 600; color: var(--text-dim);
+    margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .form-input, .form-select, .form-textarea {
+    width: 100%; padding: 12px 14px; border-radius: var(--radius-sm);
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); font-size: 16px; font-family: var(--font);
+    -webkit-appearance: none; appearance: none;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus {
+    outline: none; border-color: var(--accent);
+  }
+  .form-textarea { min-height: 80px; resize: vertical; }
+  .form-select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%8888a0'%3E%3Cpath d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 14px center;
+    padding-right: 36px;
+  }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; z-index: 200;
+    background: rgba(0,0,0,0.75); align-items: flex-end; justify-content: center;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: var(--surface); border-radius: 20px 20px 0 0;
+    width: 100%; max-width: 500px; max-height: 90vh; overflow-y: auto;
+    padding: 24px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+    animation: slideUp 0.25s ease; position: relative;
+  }
+  @keyframes slideUp {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+  .modal-title { font-size: 18px; font-weight: 700; margin-bottom: 16px; text-align: center; }
+  .modal-close {
+    position: absolute; top: 16px; right: 16px; background: none; border: none;
+    color: var(--text-dim); font-size: 24px; cursor: pointer; padding: 4px;
+  }
+
+  .confirm-modal .modal { text-align: center; }
+  .confirm-icon { font-size: 48px; margin-bottom: 12px; }
+  .confirm-msg { font-size: 15px; color: var(--text-dim); margin-bottom: 20px; }
+
+  .toast-container {
+    position: fixed; top: 70px; left: 50%; transform: translateX(-50%);
+    z-index: 300; width: 90%; max-width: 360px; pointer-events: none;
+  }
+  .toast {
+    background: var(--surface3); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 14px 16px; margin-bottom: 8px;
+    font-size: 14px; font-weight: 500; box-shadow: var(--shadow);
+    animation: toastIn 0.3s ease;
+  }
+  .toast.success { border-color: var(--green); }
+  .toast.error { border-color: var(--red); }
+  .toast.info { border-color: var(--blue); }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .badge-count {
+    background: var(--accent); color: #fff; min-width: 20px; height: 20px;
+    border-radius: 10px; display: inline-flex; align-items: center; justify-content: center;
+    font-size: 11px; margin-left: 6px;
+  }
+
+  .empty { text-align: center; padding: 40px 20px; color: var(--text-dim); }
+  .empty-icon { font-size: 40px; margin-bottom: 12px; opacity: 0.5; }
+
+  .settings-section { margin-bottom: 24px; }
+  .settings-section h3 {
+    font-size: 14px; text-transform: uppercase; letter-spacing: 1px;
+    color: var(--text-dim); margin-bottom: 12px; padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .toggle-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 0; border-bottom: 1px solid var(--border);
+  }
+  .toggle-row:last-child { border-bottom: none; }
+  .toggle {
+    width: 50px; height: 28px; border-radius: 14px; background: var(--surface3);
+    border: 1px solid var(--border); position: relative; cursor: pointer;
+    transition: background 0.2s;
+  }
+  .toggle.on { background: var(--green); border-color: var(--green); }
+  .toggle::after {
+    content: ''; position: absolute; top: 3px; left: 3px;
+    width: 20px; height: 20px; border-radius: 50%; background: #fff;
+    transition: transform 0.2s;
+  }
+  .toggle.on::after { transform: translateX(22px); }
+
+  .public-header { text-align: center; padding: 24px 16px 16px; }
+  .public-league { font-size: 12px; letter-spacing: 2px; color: var(--accent); font-weight: 700; }
+  .public-round { font-size: 28px; font-weight: 800; margin: 8px 0 4px; }
+  .public-circuit { font-size: 16px; color: var(--text-dim); }
+
+  .event-item {
+    display: flex; gap: 12px; padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .event-item:last-child { border-bottom: none; }
+  .event-time { font-size: 11px; color: var(--text-dim); font-family: var(--mono); min-width: 55px; }
+  .event-content { flex: 1; font-size: 13px; }
+  .event-id { font-family: var(--mono); color: var(--accent); font-size: 12px; }
+
+  .decision-card {
+    background: var(--surface2); border-left: 4px solid var(--purple);
+    padding: 14px; border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    margin-bottom: 10px;
+  }
+
+  .user-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 0; border-bottom: 1px solid var(--border); gap: 8px;
+  }
+  .user-row:last-child { border-bottom: none; }
+  .user-info { flex: 1; min-width: 0; }
+  .user-name { font-weight: 600; font-size: 14px; }
+  .user-meta { font-size: 11px; color: var(--text-dim); }
+  .user-role-badge {
+    font-size: 10px; padding: 3px 8px; border-radius: 10px;
+    background: var(--surface3); border: 1px solid var(--border);
+    text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap;
+  }
+
+  .demo-banner {
+    background: linear-gradient(90deg, #3d1a00, #5c2a00);
+    border-bottom: 1px solid #ff9100; padding: 8px 12px;
+    font-size: 12px; text-align: center; color: #ffcc80;
+  }
+
+  .text-dim { color: var(--text-dim); }
+  .text-sm { font-size: 13px; }
+  .mt-8 { margin-top: 8px; }
+  .mt-12 { margin-top: 12px; }
+  .mb-8 { margin-bottom: 8px; }
+  .fw-700 { font-weight: 700; }
+  .hidden { display: none !important; }
+  .lock-note {
+    background: var(--surface2); border: 1px dashed var(--border);
+    border-radius: var(--radius-sm); padding: 16px; text-align: center;
+    color: var(--text-dim); font-size: 13px; margin-bottom: 12px;
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== LOGIN SCREEN ==================== -->
+<div id="loginScreen">
+  <div class="login-logo">RAMULOSE <span>RACE CONTROL</span></div>
+  <div class="login-sub">Sign in with your league credentials</div>
+  <div class="login-card">
+    <div class="login-error" id="loginError">Invalid username or PIN</div>
+    <div class="form-group">
+      <label class="form-label">Username</label>
+      <input class="form-input" id="loginUser" placeholder="e.g. reese" autocomplete="username" autocapitalize="off">
+    </div>
+    <div class="form-group">
+      <label class="form-label">PIN / Password</label>
+      <input class="form-input" id="loginPin" type="password" placeholder="••••" autocomplete="current-password">
+    </div>
+    <button class="btn btn-primary" id="btnLogin">Sign In</button>
+    <p class="text-sm text-dim text-center mt-12" style="text-align:center">
+      
+    </p>
+  </div>
+</div>
+
+<!-- ==================== APP (hidden until login) ==================== -->
+<div id="app" class="hidden">
+
+<div class="demo-banner">
+  📱 PROTOTYPE — Login + roles · Data saved on this device
+</div>
+
+<div class="header">
+  <div class="header-logo">RAMULOSE <span>RACE CONTROL</span></div>
+  <div class="header-right">
+    <div class="header-role" id="currentRoleLabel">—</div>
+    <button class="btn-logout" id="btnLogout">Logout</button>
+  </div>
+</div>
+
+<div class="tabs" id="mainTabs">
+  <div class="tab active" data-screen="dashboard">Dashboard</div>
+  <div class="tab" data-screen="incidents" data-roles="OWNER,ADMIN,RACE_DIRECTOR,DEPUTY_RACE_DIRECTOR,STEWARD,MARSHAL">Incidents <span class="badge-count" id="incidentCount" style="display:none">0</span></div>
+  <div class="tab" data-screen="marshal" data-roles="OWNER,ADMIN,RACE_DIRECTOR,DEPUTY_RACE_DIRECTOR,MARSHAL">Marshal</div>
+  <div class="tab" data-screen="steward" data-roles="OWNER,ADMIN,RACE_DIRECTOR,DEPUTY_RACE_DIRECTOR,STEWARD">Steward</div>
+  <div class="tab" data-screen="history" data-roles="OWNER,ADMIN,RACE_DIRECTOR,DEPUTY_RACE_DIRECTOR,STEWARD">History</div>
+  <div class="tab" data-screen="users" data-roles="OWNER,ADMIN">Users</div>
+  <div class="tab" data-screen="settings" data-roles="OWNER,ADMIN,RACE_DIRECTOR">Settings</div>
+  <div class="tab" data-screen="public">Public View</div>
+</div>
+
+<!-- DASHBOARD -->
+<div class="screen active" id="screen-dashboard">
+  <div class="status-banner status-green" id="statusBanner">
+    <div class="status-flag" id="statusFlag">🟢</div>
+    <div class="status-label" id="statusLabel">GREEN FLAG</div>
+    <div class="status-sub" id="statusSub">Race in progress</div>
+  </div>
+
+  <div class="info-grid">
+    <div class="info-item">
+      <div class="label">Season</div>
+      <div class="value" id="infoSeason">2026</div>
+    </div>
+    <div class="info-item">
+      <div class="label">Round</div>
+      <div class="value" id="infoRound">1</div>
+    </div>
+    <div class="info-item full">
+      <div class="label">Circuit</div>
+      <div class="value" id="infoCircuit">Monza</div>
+    </div>
+  </div>
+
+  <div class="card" id="lapCard">
+    <div class="card-title">Current Lap</div>
+    <div class="lap-control">
+      <button class="lap-btn" id="lapMinus">−</button>
+      <div class="lap-display"><span id="currentLap">1</span> / <span id="totalLaps">27</span></div>
+      <button class="lap-btn" id="lapPlus">+</button>
+    </div>
+  </div>
+
+  <div class="card" id="flagsCard">
+    <div class="card-title">Race Control Flags</div>
+    <div class="lock-note hidden" id="flagsLocked">🔒 Only Race Directors can change flags</div>
+    <div class="flag-grid" id="flagGrid">
+      <button class="flag-btn flag-green active-flag" data-flag="GREEN">
+        <span class="emoji">🟢</span> Green Flag
+      </button>
+      <button class="flag-btn flag-yellow" data-flag="YELLOW">
+        <span class="emoji">🟡</span> Yellow Flag
+      </button>
+      <button class="flag-btn flag-dyellow" data-flag="DOUBLE_YELLOW">
+        <span class="emoji">🟠</span> Double Yellow
+      </button>
+      <button class="flag-btn flag-sc" data-flag="SAFETY_CAR">
+        <span class="emoji">🚗</span> Safety Car
+      </button>
+      <button class="flag-btn flag-red" data-flag="RED">
+        <span class="emoji">🔴</span> Red Flag
+      </button>
+      <button class="flag-btn flag-chequered" data-flag="CHEQUERED">
+        <span class="emoji">🏁</span> Chequered
+      </button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Active Incidents</div>
+    <div id="activeIncidentsList">
+      <div class="empty"><div class="empty-icon">✅</div>No active incidents</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Recent Race Control</div>
+    <div id="recentEventsList">
+      <div class="empty"><div class="empty-icon">📋</div>No events yet</div>
+    </div>
+  </div>
+</div>
+
+<!-- INCIDENTS -->
+<div class="screen" id="screen-incidents">
+  <button class="btn btn-primary" id="btnNewIncident" style="margin-bottom:16px">
+    ➕ Create Incident
+  </button>
+  <div id="incidentsList"></div>
+</div>
+
+<!-- MARSHAL -->
+<div class="screen" id="screen-marshal">
+  <div class="card">
+    <div class="card-title">Your Sector</div>
+    <div class="form-group">
+      <select class="form-select" id="marshalSector">
+        <option value="1">Sector 1</option>
+        <option value="2" selected>Sector 2</option>
+        <option value="3">Sector 3</option>
+      </select>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Quick Reports</div>
+    <div class="flag-grid">
+      <button class="flag-btn" style="border-color:#ff5252" data-report="STOPPED_CAR">
+        <span class="emoji">🛑</span> Stopped Car
+      </button>
+      <button class="flag-btn" style="border-color:#ffab00" data-report="DEBRIS">
+        <span class="emoji">⚠️</span> Debris
+      </button>
+      <button class="flag-btn" style="border-color:#ff1744" data-report="COLLISION">
+        <span class="emoji">💥</span> Collision
+      </button>
+      <button class="flag-btn" style="border-color:#ff9100" data-report="UNSAFE">
+        <span class="emoji">🚨</span> Unsafe
+      </button>
+      <button class="flag-btn" style="border-color:#ffd600" data-report="YELLOW_SIT">
+        <span class="emoji">🟡</span> Yellow Sit.
+      </button>
+      <button class="flag-btn" style="border-color:#00c853" data-report="SECTOR_CLEAR">
+        <span class="emoji">✅</span> Sector Clear
+      </button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">My Reports</div>
+    <div id="marshalReportsList">
+      <div class="empty"><div class="empty-icon">📝</div>No reports yet</div>
+    </div>
+  </div>
+</div>
+
+<!-- STEWARD -->
+<div class="screen" id="screen-steward">
+  <div class="card">
+    <div class="card-title">Incident Queue</div>
+    <div id="stewardQueue">
+      <div class="empty"><div class="empty-icon">⚖️</div>No incidents to review</div>
+    </div>
+  </div>
+</div>
+
+<!-- HISTORY -->
+<div class="screen" id="screen-history">
+  <div class="card">
+    <div class="card-title">Race Control Events</div>
+    <div id="historyEvents"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Audit Log</div>
+    <div id="auditLog"></div>
+  </div>
+</div>
+
+<!-- USERS (Owner/Admin only) -->
+<div class="screen" id="screen-users">
+  <div class="card">
+    <div class="card-title">User Registry</div>
+    <p class="text-sm text-dim mb-8">Only people in this list can sign in. Assign their role here.</p>
+    <div id="usersList"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Add New User</div>
+    <div class="form-group">
+      <label class="form-label">Username</label>
+      <input class="form-input" id="newUserName" placeholder="e.g. marshal03" autocapitalize="off">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Display Name</label>
+      <input class="form-input" id="newUserDisplay" placeholder="e.g. Marshal 03">
+    </div>
+    <div class="form-group">
+      <label class="form-label">PIN / Password</label>
+      <input class="form-input" id="newUserPin" type="password" placeholder="4+ digits recommended">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Role</label>
+      <select class="form-select" id="newUserRole">
+        <option value="SPECTATOR">Spectator (view only)</option>
+        <option value="DRIVER">Driver</option>
+        <option value="MARSHAL">Marshal</option>
+        <option value="STEWARD">Steward</option>
+        <option value="DEPUTY_RACE_DIRECTOR">Deputy Race Director</option>
+        <option value="RACE_DIRECTOR">Race Director</option>
+        <option value="ADMIN">Admin</option>
+        <option value="OWNER">Owner</option>
+      </select>
+    </div>
+    <button class="btn btn-primary" id="btnAddUser">Add User</button>
+  </div>
+</div>
+
+<!-- SETTINGS -->
+<div class="screen" id="screen-settings">
+  <div class="settings-section">
+    <h3>Race Setup</h3>
+    <div class="form-group">
+      <label class="form-label">League Name</label>
+      <input class="form-input" id="setLeagueName" value="Ramulose F1 League">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Season</label>
+        <input class="form-input" id="setSeason" value="2026">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Round</label>
+        <input class="form-input" id="setRound" type="number" value="1">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Circuit</label>
+      <input class="form-input" id="setCircuit" value="Monza">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Total Laps</label>
+        <input class="form-input" id="setTotalLaps" type="number" value="27">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Current Lap</label>
+        <input class="form-input" id="setCurrentLap" type="number" value="1">
+      </div>
+    </div>
+    <button class="btn btn-primary" id="btnSaveRaceSetup">Save Race Setup</button>
+  </div>
+
+  <div class="settings-section">
+    <h3>Discord Webhook</h3>
+    <div class="form-group">
+      <label class="form-label">Webhook URL (private)</label>
+      <input class="form-input" id="setWebhookUrl" type="password" placeholder="https://discord.com/api/webhooks/...">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Channel / Name</label>
+      <input class="form-input" id="setWebhookName" value="race-control">
+    </div>
+    <div class="toggle-row">
+      <span>Announcements Enabled</span>
+      <div class="toggle on" id="toggleAnnouncements"></div>
+    </div>
+    <p class="text-sm text-dim mt-8 mb-8">Categories:</p>
+    <div class="toggle-row"><span>Race Control</span><div class="toggle on" data-cat="RACE_CONTROL"></div></div>
+    <div class="toggle-row"><span>Incidents</span><div class="toggle on" data-cat="INCIDENTS"></div></div>
+    <div class="toggle-row"><span>Steward Decisions</span><div class="toggle on" data-cat="STEWARD_DECISIONS"></div></div>
+    <div class="toggle-row"><span>Penalties</span><div class="toggle on" data-cat="PENALTIES"></div></div>
+    <div class="toggle-row"><span>Marshal Reports</span><div class="toggle" data-cat="MARSHAL_REPORTS"></div></div>
+    <div class="toggle-row"><span>System Alerts</span><div class="toggle on" data-cat="SYSTEM_ALERTS"></div></div>
+    <div class="btn-row mt-12">
+      <button class="btn btn-secondary" id="btnSaveDiscord">Save Discord</button>
+      <button class="btn btn-primary" id="btnTestDiscord">Test Webhook</button>
+    </div>
+    <div id="discordTestResult" class="mt-12 text-center text-sm"></div>
+  </div>
+
+  <div class="settings-section">
+    <h3>Penalties (Configurable)</h3>
+    <div id="penaltiesList"></div>
+    <div class="form-group mt-12">
+      <input class="form-input" id="newPenalty" placeholder="Add new penalty...">
+    </div>
+    <button class="btn btn-secondary btn-sm" id="btnAddPenalty">+ Add Penalty</button>
+  </div>
+
+  <div class="settings-section">
+    <h3>Data</h3>
+    <button class="btn btn-secondary" id="btnExportData">Export All Data (JSON)</button>
+    <button class="btn btn-danger mt-12" id="btnResetData">⚠️ Reset All Data</button>
+  </div>
+</div>
+
+<!-- PUBLIC VIEW -->
+<div class="screen" id="screen-public">
+  <div class="public-header">
+    <div class="public-league" id="pubLeague">RAMULOSE F1 LEAGUE</div>
+    <div class="public-round">ROUND <span id="pubRound">01</span></div>
+    <div class="public-circuit" id="pubCircuit">MONZA</div>
+  </div>
+  <div class="status-banner status-green" id="pubStatusBanner">
+    <div class="status-flag" id="pubStatusFlag">🟢</div>
+    <div class="status-label" id="pubStatusLabel">GREEN FLAG</div>
+    <div class="status-sub">LAP <span id="pubLap">1</span> / <span id="pubTotal">27</span></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Active Incidents</div>
+    <div id="pubIncidents">
+      <div class="empty"><div class="empty-icon">✅</div>No active incidents</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Recent Race Control</div>
+    <div id="pubEvents"></div>
+  </div>
+</div>
+
+</div><!-- end #app -->
+
+<!-- MODALS -->
+<div class="modal-overlay confirm-modal" id="confirmModal">
+  <div class="modal">
+    <div class="confirm-icon" id="confirmIcon">🔴</div>
+    <div class="modal-title" id="confirmTitle">RED FLAG</div>
+    <div class="confirm-msg" id="confirmMsg">Are you sure?</div>
+    <div class="btn-row">
+      <button class="btn btn-secondary" id="confirmCancel">Cancel</button>
+      <button class="btn btn-danger" id="confirmOk">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="incidentModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('incidentModal')">×</button>
+    <div class="modal-title">Create Incident</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Lap</label>
+        <input class="form-input" id="incLap" type="number" value="1">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Sector</label>
+        <select class="form-select" id="incSector">
+          <option>1</option><option>2</option><option>3</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Corner</label>
+      <input class="form-input" id="incCorner" placeholder="e.g. T8">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Driver(s) (numbers)</label>
+      <input class="form-input" id="incDrivers" placeholder="e.g. 27, 44">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Type</label>
+      <select class="form-select" id="incType">
+        <option>Collision</option>
+        <option>Track Limits</option>
+        <option>Unsafe Rejoin</option>
+        <option>Blocking</option>
+        <option>Speeding in Pit</option>
+        <option>Jump Start</option>
+        <option>Stopped Car</option>
+        <option>Debris</option>
+        <option>Other</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Description</label>
+      <textarea class="form-textarea" id="incDesc"></textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Reporting Marshal</label>
+      <input class="form-input" id="incMarshal" value="Marshal 01">
+    </div>
+    <button class="btn btn-primary" id="btnSubmitIncident">Create Incident</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="marshalModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('marshalModal')">×</button>
+    <div class="modal-title" id="marshalModalTitle">Report</div>
+    <div class="form-group">
+      <label class="form-label">Corner</label>
+      <input class="form-input" id="marCorner" placeholder="e.g. T8">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Car Number(s)</label>
+      <input class="form-input" id="marCars" placeholder="e.g. 18">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Details</label>
+      <textarea class="form-textarea" id="marDetails"></textarea>
+    </div>
+    <button class="btn btn-primary" id="btnSubmitMarshal">Submit Report</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="detailModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('detailModal')">×</button>
+    <div id="detailContent"></div>
+  </div>
+</div>
+
+<div class="toast-container" id="toasts"></div>
+
+<script>
+// ============================================================
+// RAMULOSE RACE CONTROL — PROTOTYPE with LOGIN + ROLES
+// ============================================================
+
+const FLAGS = {
+  GREEN: { emoji: '🟢', label: 'GREEN FLAG', sub: 'Race in progress', class: 'status-green', msg: 'Track is clear. Racing resumes.' },
+  YELLOW: { emoji: '🟡', label: 'YELLOW FLAG', sub: 'Caution — no overtaking', class: 'status-yellow', msg: 'Yellow flag. No overtaking.' },
+  DOUBLE_YELLOW: { emoji: '🟠', label: 'DOUBLE YELLOW', sub: 'Danger — be prepared to stop', class: 'status-double-yellow', msg: 'Double yellow. Extreme caution.' },
+  SAFETY_CAR: { emoji: '🚗', label: 'SAFETY CAR', sub: 'Safety Car deployed', class: 'status-safety', msg: 'Safety Car deployed. No overtaking.' },
+  RED: { emoji: '🔴', label: 'RED FLAG', sub: 'Race suspended', class: 'status-red', msg: 'All drivers must safely return to the pits and await further instructions.' },
+  CHEQUERED: { emoji: '🏁', label: 'CHEQUERED FLAG', sub: 'Race finished', class: 'status-chequered', msg: 'Race finished. Proceed to parc fermé.' }
+};
+
+const CRITICAL_FLAGS = ['RED', 'SAFETY_CAR', 'CHEQUERED'];
+const FLAG_ROLES = ['OWNER', 'ADMIN', 'RACE_DIRECTOR', 'DEPUTY_RACE_DIRECTOR'];
+const INCIDENT_CREATE_ROLES = ['OWNER', 'ADMIN', 'RACE_DIRECTOR', 'DEPUTY_RACE_DIRECTOR', 'MARSHAL', 'STEWARD'];
+const STEWARD_ROLES = ['OWNER', 'ADMIN', 'RACE_DIRECTOR', 'DEPUTY_RACE_DIRECTOR', 'STEWARD'];
+
+const DEFAULT_PENALTIES = [
+  'Warning', '3-second penalty', '5-second penalty', '10-second penalty',
+  '20-second penalty', '30-second penalty', 'Grid penalty', 'Points penalty',
+  'Disqualification', 'Race suspension', 'Championship suspension'
+];
+
+const STATUS_CLASS = {
+  'OPEN': 'status-open',
+  'UNDER INVESTIGATION': 'status-investigation',
+  'REVIEWING': 'status-reviewing',
+  'DECIDED': 'status-decided',
+  'CLEARED': 'status-cleared',
+  'APPEALED': 'status-appealed',
+  'CLOSED': 'status-closed'
+};
+
+const DEFAULT_USERS = [
+  { username: 'ramulose', display: 'Ramulose', pin: '1012', role: 'OWNER' },
+  { username: 'rd', display: 'Race Director', pin: '1234', role: 'RACE_DIRECTOR' },
+  { username: 'marshal', display: 'Marshal 01', pin: '1111', role: 'MARSHAL' },
+  { username: 'steward', display: 'Steward 01', pin: '2222', role: 'STEWARD' },
+  { username: 'viewer', display: 'Spectator', pin: '9999', role: 'SPECTATOR' }
+];
+
+let state = {
+  leagueName: 'Ramulose F1 League',
+  season: '2026',
+  round: 1,
+  circuit: 'Monza',
+  currentLap: 1,
+  totalLaps: 27,
+  status: 'GREEN',
+  users: JSON.parse(JSON.stringify(DEFAULT_USERS)),
+  currentUser: null, // { username, display, role }
+  incidents: [],
+  events: [],
+  audit: [],
+  marshalReports: [],
+  decisions: [],
+  nextIncId: 1,
+  nextRcId: 1,
+  nextDecId: 1,
+  penalties: [...DEFAULT_PENALTIES],
+  discord: {
+    webhookUrl: '',
+    name: 'race-control',
+    enabled: true,
+    categories: {
+      RACE_CONTROL: true, INCIDENTS: true, STEWARD_DECISIONS: true,
+      PENALTIES: true, MARSHAL_REPORTS: false, SYSTEM_ALERTS: true
+    }
+  }
+};
+
+let pendingFlag = null;
+let pendingMarshalType = null;
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem('ramulose_rc_v2');
+    if (raw) {
+      const saved = JSON.parse(raw);
+      // keep users & session separate handling
+      const { currentUser, ...rest } = saved;
+      state = { ...state, ...rest };
+      state.discord = { ...state.discord, ...(saved.discord || {}) };
+      state.discord.categories = { ...state.discord.categories, ...(saved.discord?.categories || {}) };
+      if (!state.users || !state.users.length) state.users = JSON.parse(JSON.stringify(DEFAULT_USERS));
+    }
+    // restore session if still valid
+    const session = localStorage.getItem('ramulose_session');
+    if (session) {
+      const s = JSON.parse(session);
+      const u = state.users.find(x => x.username === s.username);
+      if (u) state.currentUser = { username: u.username, display: u.display, role: u.role };
+    }
+  } catch (e) { console.warn(e); }
+}
+
+function saveState() {
+  try {
+    const { currentUser, ...toSave } = state;
+    localStorage.setItem('ramulose_rc_v2', JSON.stringify(toSave));
+  } catch (e) {}
+}
+
+function saveSession() {
+  if (state.currentUser) {
+    localStorage.setItem('ramulose_session', JSON.stringify({ username: state.currentUser.username }));
+  } else {
+    localStorage.removeItem('ramulose_session');
+  }
+}
+
+function pad(n, len = 4) { return String(n).padStart(len, '0'); }
+function timeStr(d = new Date()) {
+  return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+function dateStr(d = new Date()) {
+  return d.toLocaleDateString('en-GB') + ' ' + timeStr(d);
+}
+function toast(msg, type = 'info') {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = msg;
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+function openModal(id) { document.getElementById(id).classList.add('show'); }
+
+function hasRole(...roles) {
+  if (!state.currentUser) return false;
+  return roles.includes(state.currentUser.role);
+}
+
+function audit(action) {
+  const who = state.currentUser ? `${state.currentUser.display} (${state.currentUser.role})` : 'System';
+  state.audit.unshift({ time: dateStr(), action: `${who}: ${action}` });
+  if (state.audit.length > 200) state.audit.pop();
+  saveState();
+}
+
+// ---------- LOGIN ----------
+function tryLogin() {
+  const user = document.getElementById('loginUser').value.trim().toLowerCase();
+  const pin = document.getElementById('loginPin').value;
+  const err = document.getElementById('loginError');
+  err.classList.remove('show');
+
+  const found = state.users.find(u => u.username.toLowerCase() === user && u.pin === pin);
+  if (!found) {
+    err.classList.add('show');
+    return;
+  }
+
+  state.currentUser = { username: found.username, display: found.display, role: found.role };
+  saveSession();
+  audit('Logged in');
+  showApp();
+  toast(`Welcome, ${found.display}`, 'success');
+}
+
+function logout() {
+  audit('Logged out');
+  state.currentUser = null;
+  saveSession();
+  document.getElementById('app').classList.add('hidden');
+  document.getElementById('loginScreen').classList.remove('hidden');
+  document.getElementById('loginUser').value = '';
+  document.getElementById('loginPin').value = '';
+  document.getElementById('loginError').classList.remove('show');
+}
+
+function showApp() {
+  document.getElementById('loginScreen').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+  applyPermissions();
+  renderAll();
+}
+
+function applyPermissions() {
+  const role = state.currentUser?.role || 'SPECTATOR';
+
+  // Tabs visibility
+  document.querySelectorAll('.tab[data-roles]').forEach(tab => {
+    const allowed = tab.dataset.roles.split(',');
+    tab.classList.toggle('hidden-tab', !allowed.includes(role));
+  });
+
+  // Flag controls
+  const canFlags = FLAG_ROLES.includes(role);
+  document.getElementById('flagsLocked').classList.toggle('hidden', canFlags);
+  document.querySelectorAll('#flagGrid .flag-btn').forEach(b => {
+    b.disabled = !canFlags;
+  });
+  document.getElementById('lapMinus').disabled = !canFlags;
+  document.getElementById('lapPlus').disabled = !canFlags;
+
+  // Create incident button
+  const canInc = INCIDENT_CREATE_ROLES.includes(role);
+  const btnInc = document.getElementById('btnNewIncident');
+  if (btnInc) btnInc.style.display = canInc ? '' : 'none';
+
+  // Header role label
+  document.getElementById('currentRoleLabel').textContent =
+    (state.currentUser?.display || '') + ' · ' + role.replace(/_/g, ' ');
+}
+
+// ---------- Discord ----------
+async function sendDiscord(category, embed) {
+  if (!state.discord.enabled) return { ok: false, reason: 'disabled' };
+  if (!state.discord.categories[category]) return { ok: false, reason: 'category off' };
+
+  const payload = { username: 'Ramulose Race Control', embeds: [embed] };
+
+  if (state.discord.webhookUrl && state.discord.webhookUrl.startsWith('https://discord.com/api/webhooks/')) {
+    try {
+      const res = await fetch(state.discord.webhookUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok || res.status === 204) return { ok: true, real: true };
+      return { ok: false, reason: `HTTP ${res.status}` };
+    } catch (e) { return { ok: false, reason: e.message }; }
+  }
+  console.log('[DISCORD DEMO]', category, embed);
+  return { ok: true, real: false, demo: true };
+}
+
+function buildFlagEmbed(flagKey, eventId) {
+  const f = FLAGS[flagKey];
+  const color = { GREEN: 0x00c853, YELLOW: 0xffd600, DOUBLE_YELLOW: 0xff9100, SAFETY_CAR: 0x00bcd4, RED: 0xff1744, CHEQUERED: 0xaaaaaa }[flagKey] || 0xe10600;
+  return {
+    title: `${f.emoji} ${f.label}`,
+    description: f.msg,
+    color,
+    fields: [
+      { name: 'League', value: state.leagueName, inline: true },
+      { name: 'Round', value: `Round ${state.round} — ${state.circuit}`, inline: true },
+      { name: 'Lap', value: `${state.currentLap} / ${state.totalLaps}`, inline: true },
+      { name: 'Event ID', value: eventId, inline: true },
+      { name: 'Time', value: timeStr(), inline: true }
+    ],
+    footer: { text: 'Ramulose Race Control' },
+    timestamp: new Date().toISOString()
+  };
+}
+
+function buildIncidentEmbed(inc) {
+  return {
+    title: `🚨 ${inc.id}`,
+    description: inc.description || inc.type,
+    color: 0xff1744,
+    fields: [
+      { name: 'Lap', value: String(inc.lap), inline: true },
+      { name: 'Sector', value: String(inc.sector), inline: true },
+      { name: 'Corner', value: inc.corner || '—', inline: true },
+      { name: 'Drivers', value: inc.drivers || '—', inline: true },
+      { name: 'Type', value: inc.type, inline: true },
+      { name: 'Status', value: inc.status, inline: true },
+      { name: 'Reported by', value: inc.marshal || '—', inline: false }
+    ],
+    footer: { text: 'Ramulose Race Control' },
+    timestamp: new Date().toISOString()
+  };
+}
+
+function buildDecisionEmbed(dec, inc) {
+  return {
+    title: '⚖️ STEWARD DECISION',
+    description: dec.finding || '',
+    color: 0xaa00ff,
+    fields: [
+      { name: 'Incident', value: inc.id, inline: true },
+      { name: 'Lap', value: String(inc.lap), inline: true },
+      { name: 'Drivers', value: inc.drivers || '—', inline: true },
+      { name: 'Penalty', value: dec.penalty || 'None', inline: false },
+      { name: 'Decision ID', value: dec.id, inline: true }
+    ],
+    footer: { text: 'Ramulose Race Control' },
+    timestamp: new Date().toISOString()
+  };
+}
+
+// ---------- Race Control ----------
+function setFlag(flagKey, confirmed = false) {
+  if (!hasRole(...FLAG_ROLES)) {
+    toast('Only Race Directors can change flags', 'error');
+    return;
+  }
+  if (CRITICAL_FLAGS.includes(flagKey) && !confirmed) {
+    pendingFlag = flagKey;
+    const f = FLAGS[flagKey];
+    document.getElementById('confirmIcon').textContent = f.emoji;
+    document.getElementById('confirmTitle').textContent = f.label;
+    document.getElementById('confirmMsg').textContent =
+      flagKey === 'RED' ? 'Are you sure you want to suspend the race?' :
+      flagKey === 'SAFETY_CAR' ? 'Deploy the Safety Car?' : 'End the race with the Chequered Flag?';
+    document.getElementById('confirmOk').className = 'btn ' + (flagKey === 'RED' ? 'btn-danger' : 'btn-primary');
+    document.getElementById('confirmOk').textContent = 'Confirm ' + f.label;
+    openModal('confirmModal');
+    return;
+  }
+
+  const eventId = `RC-${pad(state.nextRcId++)}`;
+  const f = FLAGS[flagKey];
+  state.status = flagKey;
+  state.events.unshift({
+    id: eventId, type: 'FLAG', flag: flagKey, lap: state.currentLap,
+    time: dateStr(), message: f.msg, role: state.currentUser.role
+  });
+  if (state.events.length > 100) state.events.pop();
+  audit(`Activated ${f.label} (${eventId})`);
+  sendDiscord('RACE_CONTROL', buildFlagEmbed(flagKey, eventId)).then(r => {
+    if (r.ok && r.demo) toast(`📢 Discord (demo): ${f.label}`, 'info');
+    else if (r.ok) toast(`📢 Discord: ${f.label} announced`, 'success');
+  });
+  saveState();
+  renderAll();
+  toast(`${f.emoji} ${f.label} activated`, 'success');
+}
+
+function createIncident(data) {
+  if (!hasRole(...INCIDENT_CREATE_ROLES)) {
+    toast('You cannot create incidents', 'error');
+    return null;
+  }
+  const id = `INC-${pad(state.nextIncId++)}`;
+  const inc = {
+    id, created: dateStr(),
+    lap: data.lap || state.currentLap,
+    sector: data.sector || '1',
+    corner: data.corner || '',
+    drivers: data.drivers || '',
+    type: data.type || 'Other',
+    description: data.description || '',
+    marshal: data.marshal || state.currentUser?.display || 'Unknown',
+    status: 'OPEN',
+    steward: null, notes: [], decision: null, penalty: null, appeal: null,
+    history: [{ time: dateStr(), action: 'Created', by: state.currentUser?.role || 'System' }]
+  };
+  state.incidents.unshift(inc);
+  audit(`Created ${id}`);
+  sendDiscord('INCIDENTS', buildIncidentEmbed(inc)).then(r => {
+    if (r.ok && r.demo) toast(`📢 Discord (demo): ${id}`, 'info');
+    else if (r.ok) toast(`📢 Discord: ${id} announced`, 'success');
+  });
+  saveState();
+  renderAll();
+  toast(`${id} created`, 'success');
+  return id;
+}
+
+function updateIncidentStatus(id, newStatus, extra = {}) {
+  if (!hasRole(...STEWARD_ROLES)) {
+    toast('Only stewards can update incidents', 'error');
+    return;
+  }
+  const inc = state.incidents.find(i => i.id === id);
+  if (!inc) return;
+  const old = inc.status;
+  inc.status = newStatus;
+  if (extra.note) inc.notes.push({ time: dateStr(), text: extra.note, by: state.currentUser.role });
+  if (extra.decision) {
+    const decId = `DEC-${pad(state.nextDecId++)}`;
+    const dec = {
+      id: decId, incidentId: id,
+      finding: extra.decision.finding || '',
+      penalty: extra.decision.penalty || '',
+      time: dateStr(), by: state.currentUser.role
+    };
+    state.decisions.unshift(dec);
+    inc.decision = dec;
+    inc.penalty = dec.penalty;
+    sendDiscord('STEWARD_DECISIONS', buildDecisionEmbed(dec, inc));
+  }
+  inc.history.push({ time: dateStr(), action: `Status: ${old} → ${newStatus}`, by: state.currentUser.role });
+  audit(`Set ${id} to ${newStatus}`);
+  saveState();
+  renderAll();
+}
+
+function submitMarshalReport(type, data) {
+  if (!hasRole('OWNER', 'ADMIN', 'RACE_DIRECTOR', 'DEPUTY_RACE_DIRECTOR', 'MARSHAL')) {
+    toast('Marshals only', 'error');
+    return;
+  }
+  const typeMap = {
+    STOPPED_CAR: { type: 'Stopped Car', desc: 'Car stopped' },
+    DEBRIS: { type: 'Debris', desc: 'Debris on track' },
+    COLLISION: { type: 'Collision', desc: 'Collision reported' },
+    UNSAFE: { type: 'Unsafe situation', desc: 'Unsafe situation' },
+    YELLOW_SIT: { type: 'Yellow flag situation', desc: 'Yellow flag situation' },
+    SECTOR_CLEAR: { type: 'Sector Clear', desc: 'Sector reported clear' }
+  };
+  const t = typeMap[type] || { type: 'Report', desc: 'Marshal report' };
+  if (type === 'SECTOR_CLEAR') {
+    audit(`Marked Sector ${data.sector || 2} clear`);
+    toast('✅ Sector marked clear', 'success');
+    saveState();
+    return;
+  }
+  const id = createIncident({
+    lap: state.currentLap,
+    sector: data.sector || document.getElementById('marshalSector').value,
+    corner: data.corner || '',
+    drivers: data.cars || '',
+    type: t.type,
+    description: data.details || t.desc,
+    marshal: state.currentUser?.display || 'Marshal'
+  });
+  if (id) {
+    state.marshalReports.unshift({ id, type: t.type, sector: data.sector, time: dateStr(), cars: data.cars });
+    saveState();
+  }
+}
+
+// ---------- Users ----------
+function addUser() {
+  if (!hasRole('OWNER', 'ADMIN')) return;
+  const username = document.getElementById('newUserName').value.trim().toLowerCase();
+  const display = document.getElementById('newUserDisplay').value.trim();
+  const pin = document.getElementById('newUserPin').value;
+  const role = document.getElementById('newUserRole').value;
+  if (!username || !pin) {
+    toast('Username and PIN required', 'error');
+    return;
+  }
+  if (state.users.find(u => u.username === username)) {
+    toast('Username already exists', 'error');
+    return;
+  }
+  state.users.push({ username, display: display || username, pin, role });
+  audit(`Added user ${username} as ${role}`);
+  saveState();
+  renderUsers();
+  document.getElementById('newUserName').value = '';
+  document.getElementById('newUserDisplay').value = '';
+  document.getElementById('newUserPin').value = '';
+  toast('User added', 'success');
+}
+
+function deleteUser(username) {
+  if (!hasRole('OWNER', 'ADMIN')) return;
+  if (username === 'ramulose') {
+    toast('Cannot delete the default owner', 'error');
+    return;
+  }
+  if (state.currentUser?.username === username) {
+    toast('Cannot delete yourself while logged in', 'error');
+    return;
+  }
+  state.users = state.users.filter(u => u.username !== username);
+  audit(`Deleted user ${username}`);
+  saveState();
+  renderUsers();
+  toast('User removed', 'success');
+}
+
+// ---------- Render ----------
+function renderStatus() {
+  const f = FLAGS[state.status] || FLAGS.GREEN;
+  const banner = document.getElementById('statusBanner');
+  banner.className = `status-banner ${f.class}`;
+  document.getElementById('statusFlag').textContent = f.emoji;
+  document.getElementById('statusLabel').textContent = f.label;
+  document.getElementById('statusSub').textContent = f.sub;
+  document.querySelectorAll('.flag-btn[data-flag]').forEach(btn => {
+    btn.classList.toggle('active-flag', btn.dataset.flag === state.status);
+  });
+  const pb = document.getElementById('pubStatusBanner');
+  if (pb) {
+    pb.className = `status-banner ${f.class}`;
+    document.getElementById('pubStatusFlag').textContent = f.emoji;
+    document.getElementById('pubStatusLabel').textContent = f.label;
+    document.getElementById('pubLap').textContent = state.currentLap;
+    document.getElementById('pubTotal').textContent = state.totalLaps;
+  }
+}
+
+function renderInfo() {
+  document.getElementById('infoSeason').textContent = state.season;
+  document.getElementById('infoRound').textContent = state.round;
+  document.getElementById('infoCircuit').textContent = state.circuit;
+  document.getElementById('currentLap').textContent = state.currentLap;
+  document.getElementById('totalLaps').textContent = state.totalLaps;
+  document.getElementById('pubLeague').textContent = state.leagueName.toUpperCase();
+  document.getElementById('pubRound').textContent = String(state.round).padStart(2, '0');
+  document.getElementById('pubCircuit').textContent = state.circuit.toUpperCase();
+}
+
+function renderActiveIncidents() {
+  const active = state.incidents.filter(i => !['CLEARED', 'CLOSED', 'DECIDED'].includes(i.status));
+  const el = document.getElementById('activeIncidentsList');
+  const countEl = document.getElementById('incidentCount');
+  if (active.length) {
+    countEl.style.display = 'inline-flex';
+    countEl.textContent = active.length;
+  } else countEl.style.display = 'none';
+
+  if (!active.length) {
+    el.innerHTML = '<div class="empty"><div class="empty-icon">✅</div>No active incidents</div>';
+  } else {
+    el.innerHTML = active.slice(0, 5).map(i => `
+      <div class="list-item" onclick="showIncidentDetail('${i.id}')">
+        <div class="list-item-header">
+          <span class="list-item-id">${i.id}</span>
+          <span class="list-item-status ${STATUS_CLASS[i.status] || ''}">${i.status}</span>
+        </div>
+        <div class="list-item-meta">Lap ${i.lap} · S${i.sector} · ${i.drivers || '—'} · ${i.type}</div>
+      </div>
+    `).join('');
+  }
+  const pub = document.getElementById('pubIncidents');
+  if (pub) {
+    pub.innerHTML = active.length ? active.map(i => `
+      <div class="list-item">
+        <div class="list-item-header">
+          <span class="list-item-id">${i.id}</span>
+          <span class="list-item-status ${STATUS_CLASS[i.status] || ''}">${i.status}</span>
+        </div>
+        <div class="list-item-meta">Lap ${i.lap} · ${i.type}</div>
+      </div>
+    `).join('') : '<div class="empty"><div class="empty-icon">✅</div>No active incidents</div>';
+  }
+}
+
+function renderRecentEvents() {
+  const el = document.getElementById('recentEventsList');
+  const list = state.events.slice(0, 6);
+  el.innerHTML = list.length ? list.map(e => `
+    <div class="event-item">
+      <div class="event-time">${e.time.split(' ')[1] || e.time}</div>
+      <div class="event-content">
+        <div>${FLAGS[e.flag]?.emoji || ''} ${FLAGS[e.flag]?.label || e.flag}</div>
+        <div class="event-id">${e.id} · Lap ${e.lap}</div>
+      </div>
+    </div>
+  `).join('') : '<div class="empty"><div class="empty-icon">📋</div>No events yet</div>';
+
+  const pub = document.getElementById('pubEvents');
+  if (pub) {
+    pub.innerHTML = list.slice(0, 5).map(e => `
+      <div class="event-item">
+        <div class="event-time">${e.time.split(' ')[1] || ''}</div>
+        <div class="event-content">${FLAGS[e.flag]?.emoji || ''} ${e.id} — ${FLAGS[e.flag]?.label || e.flag}</div>
+      </div>
+    `).join('') || '<div class="empty text-sm">No events</div>';
+  }
+}
+
+function renderIncidentsList() {
+  const el = document.getElementById('incidentsList');
+  if (!state.incidents.length) {
+    el.innerHTML = '<div class="empty"><div class="empty-icon">📋</div>No incidents yet</div>';
+    return;
+  }
+  el.innerHTML = state.incidents.map(i => `
+    <div class="list-item" onclick="showIncidentDetail('${i.id}')">
+      <div class="list-item-header">
+        <span class="list-item-id">${i.id}</span>
+        <span class="list-item-status ${STATUS_CLASS[i.status] || ''}">${i.status}</span>
+      </div>
+      <div class="list-item-meta">Lap ${i.lap} · Sector ${i.sector} · ${i.corner || '—'} · ${i.drivers || '—'}</div>
+      <div class="list-item-desc">${i.type}${i.description ? ' — ' + i.description.substring(0, 60) : ''}</div>
+    </div>
+  `).join('');
+}
+
+function renderStewardQueue() {
+  const el = document.getElementById('stewardQueue');
+  const queue = state.incidents.filter(i => ['OPEN', 'UNDER INVESTIGATION', 'REVIEWING', 'APPEALED'].includes(i.status));
+  el.innerHTML = queue.length ? queue.map(i => `
+    <div class="list-item" onclick="showIncidentDetail('${i.id}', true)">
+      <div class="list-item-header">
+        <span class="list-item-id">${i.id}</span>
+        <span class="list-item-status ${STATUS_CLASS[i.status] || ''}">${i.status}</span>
+      </div>
+      <div class="list-item-meta">Lap ${i.lap} · ${i.drivers || '—'} · ${i.type}</div>
+    </div>
+  `).join('') : '<div class="empty"><div class="empty-icon">⚖️</div>No incidents to review</div>';
+}
+
+function renderHistory() {
+  document.getElementById('historyEvents').innerHTML = state.events.length ? state.events.map(e => `
+    <div class="event-item">
+      <div class="event-time">${e.time}</div>
+      <div class="event-content">
+        ${FLAGS[e.flag]?.emoji || ''} <strong>${e.id}</strong> — ${FLAGS[e.flag]?.label || e.flag}<br>
+        <span class="text-dim text-sm">Lap ${e.lap}</span>
+      </div>
+    </div>
+  `).join('') : '<div class="empty text-sm">No events</div>';
+
+  document.getElementById('auditLog').innerHTML = state.audit.length ? state.audit.slice(0, 50).map(a => `
+    <div class="event-item">
+      <div class="event-time">${a.time.split(' ')[1] || a.time}</div>
+      <div class="event-content text-sm">${a.action}</div>
+    </div>
+  `).join('') : '<div class="empty text-sm">No audit entries</div>';
+}
+
+function renderMarshalReports() {
+  const el = document.getElementById('marshalReportsList');
+  el.innerHTML = state.marshalReports.length ? state.marshalReports.slice(0, 10).map(r => `
+    <div class="list-item">
+      <div class="list-item-header"><span class="list-item-id">${r.id}</span></div>
+      <div class="list-item-meta">${r.type} · Sector ${r.sector || '—'} · ${r.time}</div>
+    </div>
+  `).join('') : '<div class="empty"><div class="empty-icon">📝</div>No reports yet</div>';
+}
+
+function renderUsers() {
+  const el = document.getElementById('usersList');
+  if (!el) return;
+  el.innerHTML = state.users.map(u => `
+    <div class="user-row">
+      <div class="user-info">
+        <div class="user-name">${u.display}</div>
+        <div class="user-meta">@${u.username}</div>
+      </div>
+      <span class="user-role-badge">${u.role.replace(/_/g, ' ')}</span>
+      ${u.username !== 'owner' ? `<button class="btn btn-sm btn-secondary" onclick="deleteUser('${u.username}')" style="width:auto;padding:6px 10px">✕</button>` : ''}
+    </div>
+  `).join('');
+}
+
+function renderPenalties() {
+  const el = document.getElementById('penaltiesList');
+  if (!el) return;
+  el.innerHTML = state.penalties.map((p, i) => `
+    <div class="toggle-row">
+      <span>${p}</span>
+      <button class="btn btn-sm btn-secondary" onclick="removePenalty(${i})" style="width:auto;padding:6px 10px">✕</button>
+    </div>
+  `).join('');
+}
+
+function renderSettings() {
+  document.getElementById('setLeagueName').value = state.leagueName;
+  document.getElementById('setSeason').value = state.season;
+  document.getElementById('setRound').value = state.round;
+  document.getElementById('setCircuit').value = state.circuit;
+  document.getElementById('setTotalLaps').value = state.totalLaps;
+  document.getElementById('setCurrentLap').value = state.currentLap;
+  document.getElementById('setWebhookUrl').value = state.discord.webhookUrl || '';
+  document.getElementById('setWebhookName').value = state.discord.name || '';
+  document.getElementById('toggleAnnouncements').classList.toggle('on', state.discord.enabled);
+  document.querySelectorAll('.toggle[data-cat]').forEach(t => {
+    t.classList.toggle('on', !!state.discord.categories[t.dataset.cat]);
+  });
+  renderPenalties();
+}
+
+function renderAll() {
+  renderStatus();
+  renderInfo();
+  renderActiveIncidents();
+  renderRecentEvents();
+  renderIncidentsList();
+  renderStewardQueue();
+  renderHistory();
+  renderMarshalReports();
+  renderUsers();
+  renderSettings();
+  applyPermissions();
+}
+
+window.showIncidentDetail = function(id, stewardMode = false) {
+  const inc = state.incidents.find(i => i.id === id);
+  if (!inc) return;
+  const canAct = hasRole(...STEWARD_ROLES) || stewardMode;
+
+  let html = `
+    <div class="modal-title">${inc.id}</div>
+    <div class="list-item-status ${STATUS_CLASS[inc.status] || ''}" style="display:inline-block;margin-bottom:12px">${inc.status}</div>
+    <div class="text-sm text-dim mb-8">${inc.created}</div>
+    <div class="info-grid" style="margin-bottom:12px">
+      <div class="info-item"><div class="label">Lap</div><div class="value" style="font-size:16px">${inc.lap}</div></div>
+      <div class="info-item"><div class="label">Sector</div><div class="value" style="font-size:16px">${inc.sector}</div></div>
+      <div class="info-item"><div class="label">Corner</div><div class="value" style="font-size:16px">${inc.corner || '—'}</div></div>
+      <div class="info-item"><div class="label">Drivers</div><div class="value" style="font-size:16px">${inc.drivers || '—'}</div></div>
+    </div>
+    <div class="form-group"><div class="form-label">Type</div><div>${inc.type}</div></div>
+    <div class="form-group"><div class="form-label">Description</div><div class="text-sm">${inc.description || '—'}</div></div>
+    <div class="form-group"><div class="form-label">Reported by</div><div>${inc.marshal}</div></div>
+  `;
+
+  if (inc.notes.length) {
+    html += `<div class="form-group"><div class="form-label">Notes</div>`;
+    inc.notes.forEach(n => { html += `<div class="text-sm" style="margin-bottom:4px"><span class="text-dim">${n.time}</span> — ${n.text}</div>`; });
+    html += `</div>`;
+  }
+  if (inc.decision) {
+    html += `<div class="decision-card">
+      <div class="fw-700">Decision ${inc.decision.id}</div>
+      <div class="text-sm mt-8">${inc.decision.finding}</div>
+      <div class="text-sm mt-8"><strong>Penalty:</strong> ${inc.decision.penalty || 'None'}</div>
+    </div>`;
+  }
+
+  if (canAct && !['CLOSED', 'CLEARED'].includes(inc.status)) {
+    html += `
+      <div class="form-group mt-12">
+        <label class="form-label">Add Note</label>
+        <textarea class="form-textarea" id="detailNote"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Change Status</label>
+        <select class="form-select" id="detailStatus">
+          <option value="OPEN">OPEN</option>
+          <option value="UNDER INVESTIGATION">UNDER INVESTIGATION</option>
+          <option value="REVIEWING">REVIEWING</option>
+          <option value="DECIDED">DECIDED</option>
+          <option value="CLEARED">CLEARED</option>
+          <option value="APPEALED">APPEALED</option>
+          <option value="CLOSED">CLOSED</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Finding / Decision</label>
+        <textarea class="form-textarea" id="detailFinding" placeholder="e.g. Car #27 primarily responsible"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Penalty</label>
+        <select class="form-select" id="detailPenalty">
+          <option value="">None</option>
+          ${state.penalties.map(p => `<option>${p}</option>`).join('')}
+        </select>
+      </div>
+      <button class="btn btn-primary" onclick="saveIncidentDetail('${inc.id}')">Save & Publish Decision</button>
+    `;
+  }
+
+  html += `<div class="form-group mt-12"><div class="form-label">Audit History</div>
+    ${inc.history.map(h => `<div class="text-sm text-dim">${h.time} — ${h.action} (${h.by})</div>`).join('')}
+  </div>`;
+
+  document.getElementById('detailContent').innerHTML = html;
+  if (document.getElementById('detailStatus')) document.getElementById('detailStatus').value = inc.status;
+  openModal('detailModal');
+};
+
+window.saveIncidentDetail = function(id) {
+  const note = document.getElementById('detailNote')?.value?.trim();
+  const status = document.getElementById('detailStatus')?.value;
+  const finding = document.getElementById('detailFinding')?.value?.trim();
+  const penalty = document.getElementById('detailPenalty')?.value;
+  const extra = {};
+  if (note) extra.note = note;
+  if (finding || penalty) extra.decision = { finding, penalty };
+  updateIncidentStatus(id, status || 'UNDER INVESTIGATION', extra);
+  closeModal('detailModal');
+  toast('Incident updated', 'success');
+};
+
+window.removePenalty = function(i) {
+  state.penalties.splice(i, 1);
+  saveState();
+  renderPenalties();
+};
+
+window.deleteUser = deleteUser;
+
+// ---------- Event listeners ----------
+document.getElementById('btnLogin').addEventListener('click', tryLogin);
+document.getElementById('loginPin').addEventListener('keydown', e => { if (e.key === 'Enter') tryLogin(); });
+document.getElementById('loginUser').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('loginPin').focus(); });
+document.getElementById('btnLogout').addEventListener('click', logout);
+
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    if (tab.classList.contains('hidden-tab')) return;
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('screen-' + tab.dataset.screen).classList.add('active');
+  });
+});
+
+document.querySelectorAll('.flag-btn[data-flag]').forEach(btn => {
+  btn.addEventListener('click', () => setFlag(btn.dataset.flag));
+});
+
+document.getElementById('confirmCancel').addEventListener('click', () => { pendingFlag = null; closeModal('confirmModal'); });
+document.getElementById('confirmOk').addEventListener('click', () => {
+  if (pendingFlag) { setFlag(pendingFlag, true); pendingFlag = null; }
+  closeModal('confirmModal');
+});
+
+document.getElementById('lapMinus').addEventListener('click', () => {
+  if (!hasRole(...FLAG_ROLES)) return;
+  if (state.currentLap > 1) { state.currentLap--; saveState(); renderInfo(); renderStatus(); }
+});
+document.getElementById('lapPlus').addEventListener('click', () => {
+  if (!hasRole(...FLAG_ROLES)) return;
+  if (state.currentLap < state.totalLaps) { state.currentLap++; saveState(); renderInfo(); renderStatus(); }
+});
+
+document.getElementById('btnNewIncident').addEventListener('click', () => {
+  document.getElementById('incLap').value = state.currentLap;
+  openModal('incidentModal');
+});
+document.getElementById('btnSubmitIncident').addEventListener('click', () => {
+  createIncident({
+    lap: parseInt(document.getElementById('incLap').value) || state.currentLap,
+    sector: document.getElementById('incSector').value,
+    corner: document.getElementById('incCorner').value,
+    drivers: document.getElementById('incDrivers').value,
+    type: document.getElementById('incType').value,
+    description: document.getElementById('incDesc').value,
+    marshal: document.getElementById('incMarshal').value
+  });
+  closeModal('incidentModal');
+  document.getElementById('incCorner').value = '';
+  document.getElementById('incDrivers').value = '';
+  document.getElementById('incDesc').value = '';
+});
+
+document.querySelectorAll('[data-report]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    pendingMarshalType = btn.dataset.report;
+    if (pendingMarshalType === 'SECTOR_CLEAR') {
+      submitMarshalReport('SECTOR_CLEAR', { sector: document.getElementById('marshalSector').value });
+      return;
+    }
+    document.getElementById('marshalModalTitle').textContent = btn.textContent.trim();
+    openModal('marshalModal');
+  });
+});
+document.getElementById('btnSubmitMarshal').addEventListener('click', () => {
+  submitMarshalReport(pendingMarshalType, {
+    sector: document.getElementById('marshalSector').value,
+    corner: document.getElementById('marCorner').value,
+    cars: document.getElementById('marCars').value,
+    details: document.getElementById('marDetails').value
+  });
+  closeModal('marshalModal');
+  document.getElementById('marCorner').value = '';
+  document.getElementById('marCars').value = '';
+  document.getElementById('marDetails').value = '';
+});
+
+document.getElementById('btnAddUser').addEventListener('click', addUser);
+
+document.getElementById('btnSaveRaceSetup').addEventListener('click', () => {
+  state.leagueName = document.getElementById('setLeagueName').value;
+  state.season = document.getElementById('setSeason').value;
+  state.round = parseInt(document.getElementById('setRound').value) || 1;
+  state.circuit = document.getElementById('setCircuit').value;
+  state.totalLaps = parseInt(document.getElementById('setTotalLaps').value) || 27;
+  state.currentLap = parseInt(document.getElementById('setCurrentLap').value) || 1;
+  saveState();
+  renderAll();
+  toast('Race setup saved', 'success');
+});
+
+document.getElementById('toggleAnnouncements').addEventListener('click', function() {
+  this.classList.toggle('on');
+  state.discord.enabled = this.classList.contains('on');
+  saveState();
+});
+document.querySelectorAll('.toggle[data-cat]').forEach(t => {
+  t.addEventListener('click', function() {
+    this.classList.toggle('on');
+    state.discord.categories[this.dataset.cat] = this.classList.contains('on');
+    saveState();
+  });
+});
+
+document.getElementById('btnSaveDiscord').addEventListener('click', () => {
+  state.discord.webhookUrl = document.getElementById('setWebhookUrl').value.trim();
+  state.discord.name = document.getElementById('setWebhookName').value.trim();
+  saveState();
+  toast('Discord settings saved', 'success');
+});
+
+document.getElementById('btnTestDiscord').addEventListener('click', async () => {
+  const resultEl = document.getElementById('discordTestResult');
+  resultEl.textContent = 'Sending test...';
+  const embed = {
+    title: '✅ Webhook Test',
+    description: 'Ramulose Race Control test message.',
+    color: 0x00c853,
+    fields: [
+      { name: 'League', value: state.leagueName, inline: true },
+      { name: 'Time', value: timeStr(), inline: true }
+    ],
+    footer: { text: 'Ramulose Race Control — Test' },
+    timestamp: new Date().toISOString()
+  };
+  const r = await sendDiscord('SYSTEM_ALERTS', embed);
+  if (r.ok && r.real) {
+    resultEl.innerHTML = '✅ Discord webhook test successful';
+    resultEl.style.color = 'var(--green)';
+  } else if (r.ok && r.demo) {
+    resultEl.innerHTML = '✅ Demo mode — add a real webhook URL above';
+    resultEl.style.color = 'var(--yellow)';
+  } else {
+    resultEl.innerHTML = '❌ Failed' + (r.reason ? ': ' + r.reason : '');
+    resultEl.style.color = 'var(--red)';
+  }
+});
+
+document.getElementById('btnAddPenalty').addEventListener('click', () => {
+  const v = document.getElementById('newPenalty').value.trim();
+  if (v) {
+    state.penalties.push(v);
+    document.getElementById('newPenalty').value = '';
+    saveState();
+    renderPenalties();
+  }
+});
+
+document.getElementById('btnExportData').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `ramulose-rc-export-${Date.now()}.json`;
+  a.click();
+  toast('Data exported', 'success');
+});
+
+document.getElementById('btnResetData').addEventListener('click', () => {
+  if (confirm('Reset ALL data including users? This cannot be undone.')) {
+    localStorage.removeItem('ramulose_rc_v2');
+    localStorage.removeItem('ramulose_session');
+    location.reload();
+  }
+});
+
+document.querySelectorAll('.modal-overlay').forEach(ov => {
+  ov.addEventListener('click', e => { if (e.target === ov) ov.classList.remove('show'); });
+});
+
+// ---------- Init ----------
+loadState();
+if (state.currentUser) {
+  showApp();
+} else {
+  document.getElementById('loginScreen').classList.remove('hidden');
+  document.getElementById('app').classList.add('hidden');
+}
+</script>
+</body>
+</html>
